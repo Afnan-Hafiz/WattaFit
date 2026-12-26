@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String           @id @default(cuid())
+  name             String
+  email            String           @unique
+  passwordHash     String
+  profileImage     String?
+  resetToken       String?
+  resetTokenExpiry DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  clothingItems    ClothingItem[]
+  outfits          Outfit[]
+  preferences      UserPreference?
+  outfitSchedules  OutfitSchedule[]
+
+  @@index([email])
+}
+
+model ClothingItem {
+  id             String       @id @default(cuid())
+  userId         String
+  name           String
+  category       String
+  subcategory    String
+  primaryColor   String
+  secondaryColor String?
+  pattern        String       @default("Solid")
+  style          String
+  season         String       @default("All-Season")
+  description    String?
+  imageUrl       String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outfitItems    OutfitItem[]
+
+  @@index([userId])
+  @@index([userId, category])
+  @@index([userId, style])
+}
+
+model Outfit {
+  id          String           @id @default(cuid())
+  userId      String
+  name        String
+  occasion    String
+  style       String
+  explanation String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items       OutfitItem[]
+  schedules   OutfitSchedule[]
+
+  @@index([userId])
+}
+
+model OutfitItem {
+  id             String       @id @default(cuid())
+  outfitId       String
+  clothingItemId String
+
+  outfit         Outfit       @relation(fields: [outfitId], references: [id], onDelete: Cascade)
+  clothingItem   ClothingItem @relation(fields: [clothingItemId], references: [id], onDelete: Cascade)
+
+  @@unique([outfitId, clothingItemId])
+  @@index([outfitId])
+  @@index([clothingItemId])
+}
+
+model UserPreference {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  preferredStyles    String[] @default([])
+  favoriteColors     String[] @default([])
+  avoidedColors      String[] @default([])
+  preferredFit       String   @default("Regular")
+  preferredOccasions String[] @default([])
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model OutfitSchedule {
+  id            String   @id @default(cuid())
+  userId        String
+  outfitId      String
+  scheduledDate DateTime
+  notes         String?
+  createdAt     DateTime @default(now())
+
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outfit        Outfit   @relation(fields: [outfitId], references: [id], onDelete: Cascade)
+
+  @@index([userId, scheduledDate])
+  @@index([outfitId])
+}
